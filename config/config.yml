@@ -1,0 +1,19 @@
+rest:
+  ssl: false
+  host: localhost
+  port: 8080
+  nameSpace: /server
+
+ui:
+  ssl: false
+  host: localhost
+  port: 5000
+  nameSpace: /
+
+# Admin PDF Export configuration
+adminPdfExport:
+  enabled: true
+  allowedGroups:
+    - Administrator
+  maxCustomPagesPercentage: 0.25
+  percentageToExport: 0.25

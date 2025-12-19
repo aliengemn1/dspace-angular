@@ -1,0 +1,87 @@
+<ds-metadata-field-wrapper [label]="'item.page.citation.title' | translate">
+  <div class="citation-container">
+    <!-- Citation Style Tabs (APA, MLA, Chicago, Harvard) -->
+    <ul class="nav nav-tabs citation-tabs mb-3" role="tablist">
+      @for (style of citationStyles; track style) {
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            [class.active]="selectedStyle === style"
+            [class.disabled]="selectedFormat !== 'text'"
+            (click)="selectStyle(style)"
+            [disabled]="selectedFormat !== 'text'"
+            type="button"
+            role="tab"
+            [attr.aria-selected]="selectedStyle === style">
+            {{ style }}
+          </button>
+        </li>
+      }
+    </ul>
+
+    <!-- Options Row: Format and Font -->
+    <div class="row mb-3">
+      <!-- Library Format Dropdown -->
+      <div class="col-md-6 mb-2 mb-md-0">
+        <label class="form-label small fw-bold">
+          <i class="fas fa-book me-1"></i>
+          {{ 'item.page.citation.format.label' | translate }}
+        </label>
+        <select
+          class="form-select form-select-sm"
+          [(ngModel)]="selectedFormat"
+          (ngModelChange)="onFormatChange()">
+          @for (format of citationFormats; track format.value) {
+            <option [value]="format.value">{{ format.label | translate }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Font Style Dropdown -->
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">
+          <i class="fas fa-font me-1"></i>
+          {{ 'item.page.citation.font.label' | translate }}
+        </label>
+        <select
+          class="form-select form-select-sm"
+          [(ngModel)]="selectedFont"
+          (ngModelChange)="onFontChange()">
+          @for (font of fontStyles; track font.value) {
+            <option [value]="font.value">{{ font.label | translate }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Citation Content -->
+    <div class="citation-content p-3 bg-light border rounded" [ngClass]="getFontClass()">
+      <div class="citation-text mb-0" [innerHTML]="citation"></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mt-2 d-flex gap-2 flex-wrap">
+      <!-- Copy Button -->
+      <button
+        class="btn btn-sm btn-outline-primary"
+        (click)="copyToClipboard()"
+        [disabled]="copySuccess">
+        @if (copySuccess) {
+          <i class="fas fa-check me-1"></i>
+          {{ 'item.page.citation.copied' | translate }}
+        } @else {
+          <i class="fas fa-copy me-1"></i>
+          {{ 'item.page.citation.copy' | translate }}
+        }
+      </button>
+
+      <!-- Download Button -->
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        (click)="downloadCitation()">
+        <i class="fas fa-download me-1"></i>
+        {{ 'item.page.citation.download' | translate }}
+      </button>
+    </div>
+  </div>
+</ds-metadata-field-wrapper>

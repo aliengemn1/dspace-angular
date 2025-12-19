@@ -1,0 +1,116 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ 'admin-pdf-export.title' | translate }}</h4>
+  <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+</div>
+
+<div class="modal-body">
+  <!-- User info display -->
+  <div class="mb-3">
+    <label class="form-label">{{ 'admin-pdf-export.user-name' | translate }}</label>
+    <input type="text" class="form-control" [value]="userName" readonly disabled>
+  </div>
+
+  <!-- National ID input -->
+  <div class="mb-3">
+    <label class="form-label" for="nationalId">{{ 'admin-pdf-export.national-id' | translate }} *</label>
+    <input
+      type="text"
+      class="form-control"
+      id="nationalId"
+      [(ngModel)]="nationalId"
+      [placeholder]="'admin-pdf-export.national-id-placeholder' | translate"
+      required
+      pattern="[0-9]{10}"
+      maxlength="10"
+      #nationalIdInput="ngModel">
+    @if (nationalIdInput.invalid && nationalIdInput.touched) {
+      <div class="text-danger small mt-1">
+        {{ 'admin-pdf-export.national-id-required' | translate }}
+      </div>
+    }
+  </div>
+
+  <!-- Export type selection -->
+  <div class="mb-3">
+    <label class="form-label">{{ 'admin-pdf-export.export-type' | translate }} *</label>
+
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        name="exportType"
+        id="first25Percent"
+        value="first_25_percent"
+        [(ngModel)]="exportType">
+      <label class="form-check-label" for="first25Percent">
+        {{ 'admin-pdf-export.first-25-percent' | translate }}
+        <span class="text-muted small">({{ 'admin-pdf-export.first-25-percent-desc' | translate }})</span>
+      </label>
+    </div>
+
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        name="exportType"
+        id="customPages"
+        value="custom_pages"
+        [(ngModel)]="exportType">
+      <label class="form-check-label" for="customPages">
+        {{ 'admin-pdf-export.custom-pages' | translate }}
+        <span class="text-muted small">({{ 'admin-pdf-export.custom-pages-desc' | translate: { percentage: maxCustomPagesPercentageDisplay } }})</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Custom pages input (shown when custom_pages is selected) -->
+  @if (exportType === 'custom_pages') {
+    <div class="mb-3">
+      <label class="form-label" for="pageRange">{{ 'admin-pdf-export.page-range' | translate }}</label>
+      <input
+        type="text"
+        class="form-control"
+        id="pageRange"
+        [(ngModel)]="pageRange"
+        [placeholder]="'admin-pdf-export.page-range-placeholder' | translate"
+        #pageRangeInput="ngModel">
+      <div class="form-text">
+        {{ 'admin-pdf-export.page-range-help' | translate: { percentage: maxCustomPagesPercentageDisplay } }}
+      </div>
+      @if (pageRangeError) {
+        <div class="text-danger small mt-1">
+          {{ pageRangeError | translate }}
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Warning message -->
+  <div class="alert alert-warning small">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    {{ 'admin-pdf-export.warning' | translate }}
+  </div>
+
+  <!-- Error message -->
+  @if (errorMessage) {
+    <div class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+  }
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" (click)="close()">
+    {{ 'admin-pdf-export.cancel' | translate }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-primary"
+    (click)="submit()"
+    [disabled]="isSubmitting || !isFormValid()">
+    @if (isSubmitting) {
+      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+    }
+    {{ 'admin-pdf-export.export' | translate }}
+  </button>
+</div>

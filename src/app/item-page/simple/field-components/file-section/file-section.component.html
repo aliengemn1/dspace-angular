@@ -1,0 +1,47 @@
+<ng-container *ngVar="(bitstreams$ | async) as bitstreams">
+  @if (bitstreams?.length > 0) {
+    <ds-metadata-field-wrapper [label]="label | translate">
+      <div class="file-section">
+        @for (file of bitstreams; track file; let last = $last) {
+          <div class="d-flex align-items-center">
+            <ds-file-download-link [bitstream]="file" [item]="item">
+            <span>
+              @if (primaryBitstreamId === file.id) {
+                <span class="badge bg-primary">{{ 'item.page.bitstreams.primary' | translate }}</span>
+              }
+              {{ dsoNameService.getName(file) }}
+            </span>
+              <span> ({{(file?.sizeBytes) | dsFileSize }})</span>
+            </ds-file-download-link>
+            <!-- Admin PDF Export Button -->
+            @if ((canAdminExport$ | async) && isPdfBitstream(file)) {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary ms-2"
+                (click)="openAdminExportModal(file)"
+                [title]="'admin-pdf-export.button-tooltip' | translate">
+                <i class="fas fa-file-export"></i>
+              </button>
+            }
+          </div>
+          @if (!last) {
+            <span innerHTML="{{separator}}"></span>
+          }
+        }
+        @if (isLoading) {
+          <ds-loading message="{{'loading.default' | translate}}" [showMessage]="false"></ds-loading>
+        }
+        @if (!isLastPage) {
+          <div class="mt-1" id="view-more">
+            <button class="bitstream-view-more btn btn-outline-secondary btn-sm" (click)="getNextPage()">{{'item.page.bitstreams.view-more' | translate}}</button>
+          </div>
+        }
+        @if (isLastPage && currentPage !== 1) {
+          <div class="mt-1" id="collapse">
+            <button class="bitstream-collapse btn btn-outline-secondary btn-sm" (click)="currentPage = undefined; getNextPage();">{{'item.page.bitstreams.collapse' | translate}}</button>
+          </div>
+        }
+      </div>
+    </ds-metadata-field-wrapper>
+  }
+</ng-container>

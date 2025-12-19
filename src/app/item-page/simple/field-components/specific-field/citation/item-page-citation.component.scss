@@ -1,0 +1,111 @@
+.citation-container {
+  margin-bottom: 1rem;
+}
+
+.citation-tabs {
+  border-bottom: 1px solid #dee2e6;
+
+  .nav-link {
+    color: #495057;
+    border: 1px solid transparent;
+    border-top-left-radius: 0.25rem;
+    border-top-right-radius: 0.25rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+
+    &:hover:not(.disabled) {
+      border-color: #e9ecef #e9ecef #dee2e6;
+    }
+
+    &.active {
+      color: #007bff;
+      background-color: #fff;
+      border-color: #dee2e6 #dee2e6 #fff;
+      font-weight: 500;
+    }
+
+    &.disabled {
+      color: #adb5bd;
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+  }
+}
+
+.citation-content {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-x: auto;
+
+  // Font style classes
+  &.font-default {
+    font-family: inherit;
+  }
+
+  &.font-serif {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+  }
+
+  &.font-monospace {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+  }
+
+  // Pre-formatted content for library formats
+  :host ::ng-deep pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    font-family: inherit;
+  }
+}
+
+.citation-text {
+  margin: 0;
+
+  :host ::ng-deep em {
+    font-style: italic;
+  }
+}
+
+// Form controls
+.form-label {
+  margin-bottom: 0.25rem;
+  color: #495057;
+
+  i {
+    color: #6c757d;
+  }
+}
+
+.form-select-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+// Button styles
+.btn-outline-primary {
+  &:disabled {
+    color: #28a745;
+    border-color: #28a745;
+    opacity: 1;
+  }
+}
+
+.btn-outline-secondary {
+  &:hover {
+    background-color: #6c757d;
+    color: #fff;
+  }
+}
+
+// Gap utility for older browsers
+.gap-2 {
+  gap: 0.5rem;
+}
