@@ -1,0 +1,367 @@
+<!-- PDF Split Component Template -->
+<div class="pdf-split-container">
+  <div class="card">
+    <div class="card-header">
+      <!-- Back button and title -->
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="goBackToItemEdit()">
+          <i class="fas fa-arrow-left"></i>
+          {{ 'pdf-split.back-to-item' | translate }}
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="goToItemView()" *ngIf="itemUuid">
+          <i class="fas fa-eye"></i>
+          {{ 'pdf-split.view-item' | translate }}
+        </button>
+      </div>
+
+      <h3 class="card-title">
+        <i class="fas fa-cut"></i>
+        {{ 'pdf-split.title' | translate }}
+      </h3>
+
+      <!-- Item Title -->
+      <div *ngIf="itemTitle" class="item-info mt-2 p-2 bg-light rounded">
+        <strong>{{ 'pdf-split.item-title' | translate }}:</strong>
+        <span class="item-title-text">{{ itemTitle }}</span>
+        <small *ngIf="itemHandle" class="text-muted d-block">
+          Handle: {{ itemHandle }}
+        </small>
+      </div>
+
+      <p class="card-subtitle text-muted mt-2">
+        {{ 'pdf-split.subtitle' | translate }}
+      </p>
+    </div>
+
+    <div class="card-body">
+      <!-- Loading State -->
+      <div *ngIf="isLoading" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">{{ 'pdf-split.loading' | translate }}</span>
+        </div>
+        <p class="mt-2">{{ 'pdf-split.loading-files' | translate }}</p>
+      </div>
+
+      <!-- No PDF Files -->
+      <div *ngIf="!isLoading && pdfBitstreams.length === 0" class="alert alert-info">
+        <i class="fas fa-info-circle"></i>
+        {{ 'pdf-split.no-pdf-files' | translate }}
+      </div>
+
+      <!-- PDF Bitstream List -->
+      <div *ngIf="!isLoading && pdfBitstreams.length > 0">
+        <div *ngFor="let formData of bitstreamForms; let i = index"
+             class="bitstream-card mb-4">
+          <!-- Bitstream Header -->
+          <div class="bitstream-header" (click)="toggleExpanded(formData)">
+            <div class="bitstream-info">
+              <i class="fas fa-file-pdf text-danger"></i>
+              <span class="bitstream-name">{{ formData.name }}</span>
+              <span class="bitstream-meta text-muted">
+                ({{ formatFileSize(formData.sizeBytes) }} | {{ formData.pageCount }} {{ 'pdf-split.pages' | translate }})
+              </span>
+              <span *ngIf="formData.lastModified" class="bitstream-date text-muted">
+                {{ 'pdf-split.last-modified' | translate }}: {{ formatDate(formData.lastModified) }}
+              </span>
+            </div>
+            <div class="bitstream-actions">
+              <span *ngIf="getEnabledSectionCount(formData) > 0" class="badge bg-primary me-2">
+                {{ getEnabledSectionCount(formData) }} {{ 'pdf-split.sections' | translate }}
+              </span>
+              <i class="fas" [ngClass]="formData.expanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </div>
+          </div>
+
+          <!-- Bitstream Form (expandable) -->
+          <div class="bitstream-form" *ngIf="formData.expanded">
+            <!-- Sections Grid -->
+            <div class="sections-grid">
+              <div *ngFor="let sectionType of sectionTypes"
+                   class="section-item"
+                   [class.section-enabled]="formData.sections[sectionType]?.enabled"
+                   [class.section-error]="formData.sections[sectionType]?.pageRange && !formData.sections[sectionType]?.validation?.isValid"
+                   [class.section-overlap]="hasOverlap(formData, sectionType)">
+                <div class="section-header">
+                  <label class="section-label">
+                    <i class="fas" [ngClass]="{
+                      'fa-book-open': sectionType === 'introduction',
+                      'fa-file-alt': sectionType === 'abstract',
+                      'fa-list': sectionType === 'toc',
+                      'fa-bookmark': sectionType === 'bibliography',
+                      'fa-paperclip': sectionType === 'appendix',
+                      'fa-puzzle-piece': sectionType === 'custom'
+                    }"></i>
+                    {{ 'pdf-split.section.' + sectionType | translate }}
+                  </label>
+                </div>
+                <div class="section-input">
+                  <input type="text"
+                         class="form-control form-control-sm"
+                         [ngModel]="formData.sections[sectionType]?.pageRange"
+                         (ngModelChange)="onPageRangeChange(formData, sectionType, $event)"
+                         [placeholder]="'pdf-split.page-range-placeholder' | translate"
+                         [class.is-invalid]="formData.sections[sectionType]?.pageRange && !formData.sections[sectionType]?.validation?.isValid">
+                </div>
+                <!-- Validation feedback -->
+                <div *ngIf="formData.sections[sectionType]?.pageRange">
+                  <div *ngIf="formData.sections[sectionType]?.validation?.isValid && formData.sections[sectionType]?.validation?.parsedPages?.length > 0"
+                       class="section-preview text-success small">
+                    <i class="fas fa-check-circle"></i>
+                    {{ getPageCountText(formData.sections[sectionType]?.validation) }}:
+                    {{ formData.sections[sectionType]?.validation?.parsedPages?.slice(0, 10).join(', ') }}
+                    <span *ngIf="formData.sections[sectionType]?.validation?.parsedPages?.length > 10">...</span>
+                  </div>
+                  <div *ngIf="!formData.sections[sectionType]?.validation?.isValid"
+                       class="section-error-msg text-danger small">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ formData.sections[sectionType]?.validation?.error }}
+                  </div>
+                  <div *ngIf="hasOverlap(formData, sectionType)"
+                       class="section-warning text-warning small">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    {{ getOverlapWarning(formData, sectionType) }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bitstream Actions -->
+            <div class="bitstream-actions-row mt-3">
+              <button type="button"
+                      class="btn btn-sm btn-outline-info"
+                      (click)="previewSplit(formData)"
+                      [disabled]="!isFormValid(formData) || getEnabledSectionCount(formData) === 0 || isSplitting">
+                <i class="fas fa-eye"></i>
+                {{ 'pdf-split.preview' | translate }}
+              </button>
+              <button type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="executeSplit(formData)"
+                      [disabled]="!isFormValid(formData) || getEnabledSectionCount(formData) === 0 || isSplitting">
+                <span *ngIf="isSplitting">
+                  <span class="spinner-border spinner-border-sm" role="status"></span>
+                  {{ 'pdf-split.splitting' | translate }}
+                </span>
+                <span *ngIf="!isSplitting">
+                  <i class="fas fa-cut"></i>
+                  {{ 'pdf-split.split-upload' | translate }}
+                </span>
+              </button>
+              <button type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="clearBitstream(formData)"
+                      [disabled]="isSplitting">
+                <i class="fas fa-times"></i>
+                {{ 'pdf-split.clear' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Page Range Format Help -->
+        <div class="format-help p-3 bg-light rounded mb-4">
+          <h6><i class="fas fa-question-circle"></i> {{ 'pdf-split.format-help.title' | translate }}</h6>
+          <ul class="mb-0">
+            <li><code>1</code> - {{ 'pdf-split.format-help.single' | translate }}</li>
+            <li><code>1-5</code> - {{ 'pdf-split.format-help.range' | translate }}</li>
+            <li><code>1,3,5</code> - {{ 'pdf-split.format-help.multiple' | translate }}</li>
+            <li><code>1-3,7-9</code> - {{ 'pdf-split.format-help.mixed' | translate }}</li>
+          </ul>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          <i class="fas fa-exclamation-circle"></i>
+          {{ errorMessage }}
+        </div>
+
+        <!-- Success Message -->
+        <div *ngIf="successMessage" class="alert alert-success">
+          <i class="fas fa-check-circle"></i>
+          {{ successMessage }}
+        </div>
+
+        <!-- Global Action Buttons -->
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="button"
+                  class="btn btn-success"
+                  (click)="splitAllNow()"
+                  [disabled]="!allFormsValid() || isSplitting || !hasAnyData()">
+            <span *ngIf="isSplitting">
+              <span class="spinner-border spinner-border-sm" role="status"></span>
+              {{ 'pdf-split.splitting' | translate }}
+            </span>
+            <span *ngIf="!isSplitting">
+              <i class="fas fa-cut"></i>
+              {{ 'pdf-split.split-all' | translate }}
+            </span>
+          </button>
+          <button type="button"
+                  class="btn btn-primary"
+                  (click)="saveAll()"
+                  [disabled]="!allFormsValid() || isSaving || !hasAnyData()">
+            <span *ngIf="isSaving">
+              <span class="spinner-border spinner-border-sm" role="status"></span>
+              {{ 'pdf-split.saving' | translate }}
+            </span>
+            <span *ngIf="!isSaving">
+              <i class="fas fa-save"></i>
+              {{ 'pdf-split.save-later' | translate }}
+            </span>
+          </button>
+          <button type="button"
+                  class="btn btn-secondary"
+                  (click)="clearAll()"
+                  [disabled]="isSaving || isSplitting">
+            <i class="fas fa-undo"></i>
+            {{ 'pdf-split.clear-all' | translate }}
+          </button>
+          <button type="button"
+                  class="btn btn-outline-primary"
+                  (click)="loadBitstreams()"
+                  [disabled]="isSaving || isSplitting">
+            <i class="fas fa-sync-alt"></i>
+            {{ 'pdf-split.refresh' | translate }}
+          </button>
+          <button type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="goBackToItemEdit()">
+            <i class="fas fa-arrow-left"></i>
+            {{ 'pdf-split.back-to-item' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card Footer with Info -->
+    <div class="card-footer text-muted">
+      <small>
+        <i class="fas fa-info-circle"></i>
+        {{ 'pdf-split.footer-info' | translate }}
+      </small>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-backdrop" *ngIf="previewModal.isOpen" (click)="closePreviewModal()"></div>
+<div class="modal-dialog-wrapper" *ngIf="previewModal.isOpen">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title">
+        <i class="fas fa-eye"></i>
+        {{ 'pdf-split.preview-title' | translate }}
+      </h5>
+      <button type="button" class="btn-close" (click)="closePreviewModal()"></button>
+    </div>
+    <div class="modal-body">
+      <!-- Loading -->
+      <div *ngIf="previewModal.isLoading" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">{{ 'pdf-split.loading' | translate }}</span>
+        </div>
+        <p class="mt-2">{{ 'pdf-split.generating-preview' | translate }}</p>
+      </div>
+
+      <!-- Preview Content -->
+      <div *ngIf="!previewModal.isLoading">
+        <div class="preview-source mb-3">
+          <strong>{{ 'pdf-split.source-file' | translate }}:</strong> {{ previewModal.bitstreamName }}
+          <br>
+          <span class="text-muted">
+            {{ previewModal.totalPages }} {{ 'pdf-split.pages' | translate }} | {{ formatFileSize(previewModal.totalSizeBytes) }}
+          </span>
+        </div>
+
+        <div class="preview-sections">
+          <h6>{{ 'pdf-split.sections-to-extract' | translate }}:</h6>
+          <div *ngFor="let preview of previewModal.sectionPreviews" class="preview-section-item"
+               [class.preview-valid]="preview.valid"
+               [class.preview-invalid]="!preview.valid">
+            <div class="preview-section-header">
+              <span class="preview-section-type">{{ 'pdf-split.section.' + preview.sectionType | translate }}</span>
+              <span *ngIf="preview.valid" class="badge bg-success">{{ 'pdf-split.valid' | translate }}</span>
+              <span *ngIf="!preview.valid" class="badge bg-danger">{{ 'pdf-split.invalid' | translate }}</span>
+            </div>
+            <div class="preview-section-details" *ngIf="preview.valid">
+              <div><strong>{{ 'pdf-split.pages' | translate }}:</strong> {{ preview.pageRange }} ({{ preview.pageCount }} {{ 'pdf-split.pages' | translate }})</div>
+              <div><strong>{{ 'pdf-split.output-file' | translate }}:</strong> {{ preview.fileName }}</div>
+              <div><strong>{{ 'pdf-split.bundle' | translate }}:</strong> {{ preview.bundleName }}</div>
+              <div><strong>{{ 'pdf-split.estimated-size' | translate }}:</strong> {{ formatFileSize(preview.estimatedSizeBytes) }}</div>
+            </div>
+            <div class="preview-section-error text-danger" *ngIf="!preview.valid">
+              <i class="fas fa-exclamation-circle"></i>
+              {{ preview.errorMessage }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Errors -->
+        <div *ngIf="previewModal.errors.length > 0" class="alert alert-danger mt-3">
+          <strong>{{ 'pdf-split.errors' | translate }}:</strong>
+          <ul class="mb-0">
+            <li *ngFor="let error of previewModal.errors">{{ error }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closePreviewModal()">
+        {{ 'pdf-split.cancel' | translate }}
+      </button>
+      <button type="button"
+              class="btn btn-primary"
+              (click)="executeSplitFromPreview()"
+              [disabled]="previewModal.isLoading || !previewModal.valid">
+        <i class="fas fa-cut"></i>
+        {{ 'pdf-split.split-upload' | translate }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal-backdrop" *ngIf="resultModal.isOpen" (click)="closeResultModal()"></div>
+<div class="modal-dialog-wrapper" *ngIf="resultModal.isOpen">
+  <div class="modal-content">
+    <div class="modal-header" [class.bg-success]="resultModal.success" [class.bg-danger]="!resultModal.success">
+      <h5 class="modal-title text-white">
+        <i class="fas" [ngClass]="resultModal.success ? 'fa-check-circle' : 'fa-times-circle'"></i>
+        {{ resultModal.success ? ('pdf-split.split-completed' | translate) : ('pdf-split.split-failed' | translate) }}
+      </h5>
+      <button type="button" class="btn-close btn-close-white" (click)="closeResultModal()"></button>
+    </div>
+    <div class="modal-body">
+      <p>{{ resultModal.message }}</p>
+
+      <!-- Created Files -->
+      <div *ngIf="resultModal.createdBitstreams.length > 0" class="created-files">
+        <h6>{{ 'pdf-split.created-files' | translate }}:</h6>
+        <div *ngFor="let created of resultModal.createdBitstreams" class="created-file-item">
+          <i class="fas fa-file-pdf text-danger"></i>
+          <span class="created-file-name">{{ created.name }}</span>
+          <span class="text-muted">
+            ({{ 'pdf-split.section.' + created.sectionType | translate }} | {{ formatFileSize(created.sizeBytes) }})
+          </span>
+          <span class="badge bg-secondary">{{ created.bundleName }}</span>
+        </div>
+      </div>
+
+      <!-- Errors -->
+      <div *ngIf="resultModal.errors.length > 0" class="alert alert-danger mt-3">
+        <strong>{{ 'pdf-split.errors' | translate }}:</strong>
+        <ul class="mb-0">
+          <li *ngFor="let error of resultModal.errors">{{ error }}</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" (click)="closeResultModal()">
+        {{ 'pdf-split.ok' | translate }}
+      </button>
+      <button type="button" class="btn btn-outline-primary" (click)="closeResultModal(); goBackToItemEdit()">
+        {{ 'pdf-split.back-to-item' | translate }}
+      </button>
+    </div>
+  </div>
+</div>
